@@ -22,9 +22,9 @@ As of 2026-11-30, the latest published SDKs are .NET 10 SDK 10.0.404 and .NET 11
 
 ## Scope and compatibility
 
-- Retarget every active library project under `src`, every test project under `test`, and the solution's sample to `net10.0;net11.0`.
+- Retarget every active library project in the solution, every test project under `test`, and the solution's sample to `net10.0;net11.0`.
 - Remove all .NET Standard and older .NET Core target frameworks from active projects.
-- Exclude archived projects that are not solution members.
+- Exclude archived projects and non-solution projects, including `src/dexih.connections.webservice.soap`.
 - Update active packages from `VersionPrefix` 1.0.1 to 2.0.0, including internal package references that must stay aligned.
 - Update directly declared NuGet dependencies across active projects to the latest stable releases compatible with both target frameworks. Do not introduce prerelease dependencies.
 - Adapt code only where required by framework or dependency changes to preserve existing behavior. Replace unsupported dependencies only when required to keep the active projects building and testing.
