@@ -1,6 +1,6 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <TargetFramework>netcoreapp3.1</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     <AssemblyName>FunctionExamples</AssemblyName>
     <OutputType>Exe</OutputType>
     <PackageId>ReaderExamples</PackageId>
