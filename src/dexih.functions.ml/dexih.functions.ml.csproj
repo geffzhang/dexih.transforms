@@ -3,7 +3,7 @@
     <PropertyGroup>
         <Description>Data transformation and Anaytics library - Machine Learning Functions</Description>
         <AssemblyTitle>Data Experts Group - Dexih Machine Learning</AssemblyTitle>
-        <VersionPrefix>1.0.1</VersionPrefix>
+        <VersionPrefix>2.0.0</VersionPrefix>
         <Authors>Gary Holland</Authors>
         <AssemblyName>dexih.functions.ml</AssemblyName>
         <PackageId>dexih.functions.ml</PackageId>
@@ -14,7 +14,7 @@
         <GenerateAssemblyCompanyAttribute>false</GenerateAssemblyCompanyAttribute>
         <GenerateAssemblyProductAttribute>false</GenerateAssemblyProductAttribute>
         <LangVersion>latest</LangVersion>
-        <TargetFramework>netstandard2.1</TargetFramework>
+        <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
     </PropertyGroup>
 
     <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
