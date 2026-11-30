@@ -46,7 +46,7 @@ Replace AppVeyor with GitHub Actions for pull request validation, trusted-branch
 - Provision the database and storage services needed by integration tests, including SQL Server, MySQL, PostgreSQL, MongoDB, and an Azure Storage-compatible test service.
 - Store external service credentials and publishing tokens only in GitHub Actions Secrets. Never commit credentials.
 - Run credential-dependent integration tests only in trusted contexts where secrets are available. Do not expose secrets to code from fork pull requests; run the other tests there.
-- Preserve existing package and GitHub Release behavior, including the ML project artifacts for Windows x64, Linux x64, and macOS x64. The `test` branch continues to publish suffixed packages, while the `release` branch publishes stable packages and release artifacts. Move publishing credentials to GitHub Secrets.
+- Preserve existing package and GitHub Release behavior, including the ML project artifacts for Windows x64, Linux x64, and macOS x64. The `test` branch publishes `2.0.0-CI#####` suffixed packages; the `release` branch publishes stable `2.0.<run_number>` packages and release artifacts. Move publishing credentials to GitHub Secrets.
 - Remove the obsolete AppVeyor configuration after the equivalent Actions workflows have been verified.
 
 ## Dependency and package validation
