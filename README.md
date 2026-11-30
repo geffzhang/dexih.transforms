@@ -3,6 +3,14 @@
 
 [![][build-img]][build]
 
+## Supported .NET versions
+
+Active packages target .NET 10 and .NET 11 and require consumers to target .NET 10 or later. Version 2 removes .NET Standard support and is a major-version compatibility break.
+
+## GitHub Actions
+
+Fork pull requests run the self-contained unit tests. Full integration tests on trusted pushes and same-repository pull requests require `CI_SQLSERVER_PASSWORD`, `CI_MYSQL_PASSWORD`, `CI_POSTGRES_PASSWORD`, `CI_MONGO_PASSWORD`, `CI_AZURITE_CONNECTION_STRING`, `TEST_EXCEL_SERVER`, `TEST_ENCRYPTION_KEY`, `TEST_DB2_SERVER`, `TEST_DB2_USERNAME`, `TEST_DB2_PASSWORD`, `TEST_ORACLE_SERVER`, `TEST_ORACLE_USERNAME`, `TEST_ORACLE_PASSWORD`, `TEST_FTP_SERVER`, `TEST_FTP_USERNAME`, `TEST_FTP_PASSWORD`, `TEST_SFTP_SERVER`, `TEST_SFTP_USERNAME`, and `TEST_SFTP_PASSWORD` repository secrets. Publishing from the `test` and `release` branches also requires `NUGET_API_KEY`.
+
 ## Nuget Packages
 
 ### Base Libraries ###
@@ -40,8 +48,8 @@
 |Integration Hub|[![][nuget-connections-dexih-img]][nuget-connections-dexih]|
 ---
 
-[build]:     https://ci.appveyor.com/project/dataexperts/dexih-transforms
-[build-img]: https://ci.appveyor.com/api/projects/status/q5n1npq7r5a4udle?svg=true
+[build]:     https://github.com/geffzhang/dexih.transforms/actions/workflows/dotnet.yml
+[build-img]: https://github.com/geffzhang/dexih.transforms/actions/workflows/dotnet.yml/badge.svg
 [nuget-transforms]:     https://www.nuget.org/packages/dexih.transforms/
 [nuget-transforms-img]: https://badge.fury.io/nu/dexih.transforms.svg
 [nuget-functions]:     https://www.nuget.org/packages/dexih.functions/
