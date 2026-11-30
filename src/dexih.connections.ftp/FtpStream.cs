@@ -12,9 +12,9 @@ namespace dexih.connections.ftp
     public class FtpStream : Stream
     {
         private Stream _stream;
-        private FtpClient _ftpClient;
+        private AsyncFtpClient _ftpClient;
 
-        public FtpStream(Stream stream, FtpClient ftpClient)
+        public FtpStream(Stream stream, AsyncFtpClient ftpClient)
         {
             _stream = stream;
             _ftpClient = ftpClient;

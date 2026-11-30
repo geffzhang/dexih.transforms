@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Globalization;
+using System.Text;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -78,7 +78,6 @@ namespace dexih.transforms.File
             else
             {
                 _fileConfiguration = fileConfiguration;
-                _fileConfiguration.Delimiter = _fileConfiguration.Delimiter.Replace("\\t", "\t").Replace("\\n", "\n").Replace("\\r", "\r");
             }
             
             _fileRowNumberOrdinal = table.GetOrdinal(EDeltaType.FileRowNumber);
@@ -92,22 +91,24 @@ namespace dexih.transforms.File
             var streamReader = new StreamReader(stream);
             
             //skip the header records as specified.
-            for (var i = 0; i < _fileConfiguration.SkipHeaderRows && !streamReader.EndOfStream; i++)
+            for (var i = 0; i < _fileConfiguration.SkipHeaderRows; i++)
             {
-                await streamReader.ReadLineAsync();
+                if (await streamReader.ReadLineAsync() == null)
+                {
+                    break;
+                }
             }
             
             string[] headers;
             AvailableDataTypes[] dataTypes;
-            using (var csv = new CsvReader(streamReader, _fileConfiguration))
+            using (var csv = CsvReader.Create(streamReader, _fileConfiguration.ReaderOptions))
             {
                 if (_fileConfiguration.HasHeaderRecord)
                 {
                     try
                     {
-                        await csv.ReadAsync();
-                        csv.ReadHeader();
-                        headers = csv.HeaderRecord;
+                        await csv.ReadHeaderAsync();
+                        headers = csv.Headers.ToArray();
                     }
                     catch (Exception ex)
                     {
@@ -117,7 +118,7 @@ namespace dexih.transforms.File
                 else
                 {
                     await csv.ReadAsync();
-                    headers = Enumerable.Range(0, csv.HeaderRecord.Length)
+                    headers = Enumerable.Range(0, csv.FieldCount)
                         .Select(c => "column-" + c.ToString().PadLeft(3, '0')).ToArray();
                 }
             
@@ -127,7 +128,7 @@ namespace dexih.transforms.File
                 {
                     for(var i = 0; i< headers.Length; i++)
                     {
-                        dataTypes[i].CheckValue(csv[i]);
+                        dataTypes[i].CheckValue(csv.GetString(i));
                     }
                 }
             }
@@ -197,37 +198,32 @@ namespace dexih.transforms.File
             SelectQuery = selectQuery;
             var streamReader = new StreamReader(stream);
 
-            if (_fileConfiguration != null)
+            //skip the header records as specified.
+            for (var i = 0; i < _fileConfiguration.SkipHeaderRows; i++)
             {
-                //skip the header records as specified.
-                for (var i = 0; i < _fileConfiguration.SkipHeaderRows && !streamReader.EndOfStream; i++)
+                if (await streamReader.ReadLineAsync() == null)
                 {
-                    await streamReader.ReadLineAsync();
+                    break;
                 }
+            }
 
-                _csvReader = new CsvReader(streamReader, _fileConfiguration);
-            }
-            else 
-            {
-                _csvReader = new CsvReader(streamReader, CultureInfo.CurrentCulture);
-            }
+            _csvReader = CsvReader.Create(streamReader, _fileConfiguration.ReaderOptions);
             
             _csvOrdinalMappings = new Dictionary<int,CsvField>();
 
             // create mappings from column name positions, to the csv field name positions.
-            if(_fileConfiguration != null && _fileConfiguration.MatchHeaderRecord && _fileConfiguration.HasHeaderRecord)
+            if(_fileConfiguration.MatchHeaderRecord && _fileConfiguration.HasHeaderRecord)
             {
-                await _csvReader.ReadAsync();
-                _csvReader.ReadHeader();
+                await _csvReader.ReadHeaderAsync();
 
                 for(var col = 0; col < _table.Columns.Count; col++)
                 {
                     var column = _table.Columns[col];
                     if (column.DeltaType != EDeltaType.FileName && column.DeltaType != EDeltaType.FileRowNumber)
                     {
-                        for (var csvPos = 0; csvPos < _csvReader.HeaderRecord.Length; csvPos++)
+                        for (var csvPos = 0; csvPos < _csvReader.Headers.Count; csvPos++)
                         {
-                            if (_csvReader.HeaderRecord[csvPos] == column.Name)
+                            if (_csvReader.Headers[csvPos] == column.Name)
                             {
                                 _csvOrdinalMappings.Add(col, new CsvField(csvPos, column.DataType, column.Rank));
                                 break;
@@ -260,7 +256,7 @@ namespace dexih.transforms.File
 
                     if (_responseDataOrdinal >= 0)
                     {
-                        row[_responseDataOrdinal] = _csvReader.Parser.RawRecord;
+                        row[_responseDataOrdinal] = Encoding.UTF8.GetString(_csvReader.RawRecord);
                     }
 
                     _currentFileRowNumber++;
@@ -268,7 +264,7 @@ namespace dexih.transforms.File
                     foreach (var colPos in _csvOrdinalMappings.Keys)
                     {
                         var mapping = _csvOrdinalMappings[colPos];
-                        var value = _csvReader[mapping.Position];
+                        var value = _csvReader.GetString(mapping.Position);
                         if (value is null)
                         {
                             row[colPos] = null;

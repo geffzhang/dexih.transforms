@@ -2,16 +2,40 @@
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.Serialization;
+using System.Text;
 using System.Threading.Tasks;
 using dexih.functions;
 using dexih.transforms.File;
 using dexih.transforms.Mapping;
+using Dexih.Utils.DataType;
 using Xunit;
 
 namespace dexih.transforms.tests
 {
     public class StreamCsvTests
     {
+        [Fact]
+        public void FileConfiguration_SerializesCsvOptions()
+        {
+            var configuration = new FileConfiguration
+            {
+                Delimiter = ";",
+                Quote = '\'',
+                HasHeaderRecord = false
+            };
+            var serializer = new DataContractSerializer(typeof(FileConfiguration));
+
+            using var stream = new MemoryStream();
+            serializer.WriteObject(stream, configuration);
+            stream.Position = 0;
+            var result = (FileConfiguration)serializer.ReadObject(stream);
+
+            Assert.Equal(";", result.Delimiter);
+            Assert.Equal('\'', result.Quote);
+            Assert.False(result.HasHeaderRecord);
+        }
+
         [Fact]
         public async Task StreamCsv_CheckHeaders_Test()
         {
@@ -69,6 +93,22 @@ namespace dexih.transforms.tests
 
             stream = new StreamCsv(testData);
 
+        }
+
+        [Fact]
+        public async Task FileHandlerText_UsesConfiguredDelimiter()
+        {
+            var table = new Table("semicolon", 0,
+                new TableColumn("StringColumn", ETypeCode.String, EDeltaType.NaturalKey),
+                new TableColumn("IntColumn", ETypeCode.Int32, EDeltaType.NaturalKey));
+            var content = Encoding.UTF8.GetBytes("StringColumn;IntColumn\nalpha;42\n");
+            var handler = new FileHandlerText(table, new FileConfiguration { Delimiter = ";" });
+
+            await handler.SetStream(new MemoryStream(content), null);
+            var row = await handler.GetRow(null);
+
+            Assert.Equal("alpha", row[0]);
+            Assert.Equal(42, row[1]);
         }
 
         // written to check if streamcsv was causing memory issue (note: it isn't).

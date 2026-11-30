@@ -13,6 +13,18 @@ namespace dexih.transforms.tests
 {
     public class TransformAggregateTests
     {
+        [Fact]
+        public void FunctionOptionalEnumDefault_UsesDeclaredValue()
+        {
+            var function = Functions.GetFunction(
+                typeof(AggregateFunctions<>).FullName,
+                nameof(AggregateFunctions<double>.PercentTotal),
+                Helpers.BuiltInAssembly);
+
+            var parameter = Assert.Single(function.ResultInputParameters, p => p.Name == "percentFormat");
+            Assert.Equal("AsPercent", parameter.DefaultValue);
+        }
+
           [Fact]
         public async Task Group_ParentChild_Flatten()
         {

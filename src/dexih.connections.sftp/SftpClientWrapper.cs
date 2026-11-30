@@ -43,7 +43,7 @@ namespace dexih.connections.sftp
             _client.CreateDirectory(path);
         }
 
-        public IEnumerable<SftpFile> ListDirectory(string path, Action<int> listCallback = null)
+        public IEnumerable<ISftpFile> ListDirectory(string path, Action<int> listCallback = null)
         {
             return _client.ListDirectory(path, listCallback);
         }

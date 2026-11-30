@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using System.Net;
 using System.Runtime.CompilerServices;
-using System.Security.Authentication;
 using System.Threading;
 using System.Threading.Tasks;
 using dexih.functions;
@@ -57,7 +56,7 @@ namespace dexih.connections.ftp
             return path + "/" + filename;
         }
 
-        private async Task<FtpClient> GetFtpClient(CancellationToken cancellationToken)
+        private async Task<AsyncFtpClient> GetFtpClient(CancellationToken cancellationToken)
         {
             bool secure;
 
@@ -80,7 +79,7 @@ namespace dexih.connections.ftp
             var serverName = paths[0];
             var workingDirectory = "/" + string.Join("/", paths.Skip(1));
             
-            var client = new FtpClient(serverName);
+            var client = new AsyncFtpClient(serverName);
 
             if (!string.IsNullOrEmpty(Username))
             {
@@ -89,15 +88,14 @@ namespace dexih.connections.ftp
 
             if (secure)
             {
-                client.EncryptionMode = FtpEncryptionMode.Explicit;
-                client.SslProtocols = SslProtocols.Tls;
+                client.Config.EncryptionMode = FtpEncryptionMode.Explicit;
             }
 
-            await client.ConnectAsync(cancellationToken);
+            await client.Connect(cancellationToken);
 
             if (!string.IsNullOrEmpty(workingDirectory))
             {
-                await client.SetWorkingDirectoryAsync(workingDirectory, cancellationToken);
+                await client.SetWorkingDirectory(workingDirectory, cancellationToken);
             }
 
             return client;
@@ -112,9 +110,9 @@ namespace dexih.connections.ftp
 
                     var directories = new List<string>();
 
-                    foreach (var item in await client.GetListingAsync(cancellationToken))
+                    foreach (var item in await client.GetListing(cancellationToken))
                     {
-                        if (item.Type == FtpFileSystemObjectType.Directory)
+                        if (item.Type == FtpObjectType.Directory)
                         {
                             directories.Add(item.Name);
                         }
@@ -137,26 +135,26 @@ namespace dexih.connections.ftp
                 {
 
                     var directory = DefaultDatabase;
-                    if (!await client.DirectoryExistsAsync(directory, cancellationToken))
+                    if (!await client.DirectoryExists(directory, cancellationToken))
                     {
-                        await client.CreateDirectoryAsync(directory, cancellationToken);
+                        await client.CreateDirectory(directory, cancellationToken);
                     }
 
                     if (file != null && !string.IsNullOrEmpty(file.FileRootPath))
                     {
                         directory = CombinePath(DefaultDatabase, file.FileRootPath);
-                        if (!await client.DirectoryExistsAsync(directory, cancellationToken))
+                        if (!await client.DirectoryExists(directory, cancellationToken))
                         {
-                            await client.CreateDirectoryAsync(directory, cancellationToken);
+                            await client.CreateDirectory(directory, cancellationToken);
                         }
                     }
 
                     if (file != null && path != EFlatFilePath.None)
                     {
                         directory = CombinePath(directory, file.GetPath(path));
-                        if (!await client.DirectoryExistsAsync(directory, cancellationToken))
+                        if (!await client.DirectoryExists(directory, cancellationToken))
                         {
-                            await client.CreateDirectoryAsync(directory, cancellationToken);
+                            await client.CreateDirectory(directory, cancellationToken);
                         }
                     }
 
@@ -191,13 +189,13 @@ namespace dexih.connections.ftp
                 {
 
                     // if there is already a file with the same name on the target directory, add a version number until a unique name is found.
-                    while (await client.FileExistsAsync(CombinePath(fullToDirectory, newFileName), cancellationToken))
+                    while (await client.FileExists(CombinePath(fullToDirectory, newFileName), cancellationToken))
                     {
                         version++;
                         newFileName = fileNameWithoutExtension + "_" + version + fileNameExtension;
                     }
 
-                    await client.MoveFileAsync(CombinePath(fullFromDirectory, fileName),
+                    await client.MoveFile(CombinePath(fullFromDirectory, fileName),
                         CombinePath(fullToDirectory, newFileName), token: cancellationToken);
                     return true;
                 }
@@ -216,7 +214,7 @@ namespace dexih.connections.ftp
                 using (var client = await GetFtpClient(cancellationToken))
                 {
                     var fullDirectory = GetFullPath(file, path);
-                    await client.DeleteFileAsync(CombinePath(fullDirectory, fileName), cancellationToken);
+                    await client.DeleteFile(CombinePath(fullDirectory, fileName), cancellationToken);
                     return true;
                 }
             }
@@ -232,10 +230,10 @@ namespace dexih.connections.ftp
             using (var client = await GetFtpClient(cancellationToken))
             {
                 var fullDirectory = GetFullPath(file, path);
-                var directoryListing = await client.GetListingAsync(fullDirectory, cancellationToken);
+                var directoryListing = await client.GetListing(fullDirectory, cancellationToken);
                 foreach (var directoryItem in directoryListing)
                 {
-                    if (directoryItem.Type == FtpFileSystemObjectType.File &&
+                    if (directoryItem.Type == FtpObjectType.File &&
                         (string.IsNullOrEmpty(searchPattern) || FitsMask(directoryItem.Name, searchPattern)))
                     {
                         var properties = new FileProperties()
@@ -289,7 +287,7 @@ namespace dexih.connections.ftp
             {
                 var fullDirectory = GetFullPath(file, path);
                 var client = await GetFtpClient(cancellationToken);
-                var reader = await client.OpenReadAsync(CombinePath(fullDirectory, fileName), FtpDataType.ASCII, cancellationToken);
+                var reader = await client.OpenRead(CombinePath(fullDirectory, fileName), FtpDataType.ASCII, token: cancellationToken);
                 var ftpStream = new FtpStream(reader, client);
                 return ftpStream;
             }
@@ -307,7 +305,7 @@ namespace dexih.connections.ftp
                 await CreateDirectory(file, path, cancellationToken);
                 var client = await GetFtpClient(cancellationToken);
                 var fullDirectory = GetFullPath(file, path);
-                var reader = await client.OpenWriteAsync(CombinePath(fullDirectory, fileName), FtpDataType.ASCII, cancellationToken);
+                var reader = await client.OpenWrite(CombinePath(fullDirectory, fileName), FtpDataType.ASCII, token: cancellationToken);
 
                 var ftpStream = new FtpStream(reader, client);
                 return ftpStream;
@@ -326,7 +324,7 @@ namespace dexih.connections.ftp
                 var filePath = await FixFileName(file, path, fileName, cancellationToken);
 
                 using (var client = await GetFtpClient(cancellationToken))
-                await using (var newFile = await client.OpenWriteAsync(filePath, FtpDataType.ASCII, cancellationToken))
+                await using (var newFile = await client.OpenWrite(filePath, FtpDataType.ASCII, token: cancellationToken))
                 {
                     await stream.CopyToAsync(newFile, cancellationToken);
                     stream.Close();
@@ -352,7 +350,7 @@ namespace dexih.connections.ftp
              var newFileName = fileName;
              using (var client = await GetFtpClient(cancellationToken))
              {
-                 while (await client.FileExistsAsync(CombinePath(fullPath, newFileName), cancellationToken))
+                 while (await client.FileExists(CombinePath(fullPath, newFileName), cancellationToken))
                  {
                      version++;
                      newFileName = fileNameWithoutExtension + "_" + version + fileNameExtension;
@@ -390,7 +388,7 @@ namespace dexih.connections.ftp
                 using (var client = await GetFtpClient(cancellationToken))
                 {
 
-                    var exists = await client.DirectoryExistsAsync(fullPath, cancellationToken);
+                    var exists = await client.DirectoryExists(fullPath, cancellationToken);
                     return exists;
                 }
             }

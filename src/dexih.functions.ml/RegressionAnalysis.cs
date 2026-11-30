@@ -70,7 +70,6 @@ namespace dexih.functions.ml
             [TransformFunctionParameter(Description = "Include Fast-Forest")] bool includeFastForest = true,
             [TransformFunctionParameter(Description = "Include Fast-Tree")] bool includeFastTree = true,
             [TransformFunctionParameter(Description = "Include Fast-Tree-Tweedie")] bool includeFastTreeTweedie = true,
-            [TransformFunctionParameter(Description = "Include Online-Gradient-Descent")] bool includeOnlineGradientDescent = true,
             [TransformFunctionParameter(Description = "Include Lbfgs-Poisson Regression")] bool includeLbfgsPoissonRegression = true,
             [TransformFunctionParameter(Description = "Include Stochastic-Dual-Coordinate-Ascent")] bool includeSdca = true,
             [TransformFunctionParameter(Description = "Include Light Gbm")] bool includeLightGbm = true,
@@ -102,7 +101,6 @@ namespace dexih.functions.ml
             if(includeFastForest) { options.Trainers.Add(RegressionTrainer.FastForest);}
             if(includeFastTree) { options.Trainers.Add(RegressionTrainer.FastTree);}
             if(includeFastTreeTweedie) { options.Trainers.Add(RegressionTrainer.FastTreeTweedie);}
-            if(includeOnlineGradientDescent) { options.Trainers.Add(RegressionTrainer.OnlineGradientDescent);}
             if(includeLbfgsPoissonRegression) { options.Trainers.Add(RegressionTrainer.LbfgsPoissonRegression);}
             if(includeSdca) { options.Trainers.Add(RegressionTrainer.StochasticDualCoordinateAscent);}
             if(includeLightGbm) { options.Trainers.Add(RegressionTrainer.LightGbm);}
@@ -152,7 +150,6 @@ namespace dexih.functions.ml
             [TransformFunctionParameter(Description = "Include Fast-Forest")] bool includeFastForest = true,
             [TransformFunctionParameter(Description = "Include Fast-Tree")] bool includeFastTree = true,
             [TransformFunctionParameter(Description = "Include Fast-Tree-Tweedie")] bool includeFastTreeTweedie = true,
-            [TransformFunctionParameter(Description = "Include Online-Gradient-Descent")] bool includeOnlineGradientDescent = true,
             [TransformFunctionParameter(Description = "Include Lbfgs-Poisson Regression")] bool includeLbfgsPoissonRegression = true,
             [TransformFunctionParameter(Description = "Include Stochastic-Dual-Coordinate-Ascent")] bool includeSdca = true,
             [TransformFunctionParameter(Description = "Include Light Gbm")] bool includeLightGbm = true,
@@ -202,11 +199,6 @@ namespace dexih.functions.ml
                 if (includeFastTreeTweedie)
                 {
                     options.Trainers.Add(RegressionTrainer.FastTreeTweedie);
-                }
-
-                if (includeOnlineGradientDescent)
-                {
-                    options.Trainers.Add(RegressionTrainer.OnlineGradientDescent);
                 }
 
                 if (includeLbfgsPoissonRegression)

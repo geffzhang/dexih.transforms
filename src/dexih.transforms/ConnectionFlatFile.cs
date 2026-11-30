@@ -4,7 +4,6 @@ using System.Threading.Tasks;
 using System.IO;
 using dexih.functions;
 using System.Data.Common;
-using System.Globalization;
 using System.Threading;
 using System.IO.Compression;
 using System.Linq;
@@ -205,7 +204,7 @@ namespace dexih.transforms
                 _fileStream = writerResult ?? throw new ConnectionException($"Flat file write failed, could not get a write stream for {flatFile.Name}.");
                 
                 _fileWriter = new StreamWriter(_fileStream);
-                _csvWriter = new CsvWriter(_fileWriter, CultureInfo.CurrentCulture);
+                _csvWriter = CsvWriter.Create(_fileWriter, flatFile.FileConfiguration.WriterOptions);
 
                 if (flatFile.FileConfiguration.HasHeaderRecord)
                 {
@@ -213,7 +212,7 @@ namespace dexih.transforms
                     {
                         _csvWriter.WriteField(table.Columns[j].Name);
                     }
-                    await _csvWriter.NextRecordAsync();
+                    await _csvWriter.EndRecordAsync();
                 }
 
                 LastWrittenFile = fileName;
@@ -254,14 +253,14 @@ namespace dexih.transforms
                     {
                         if (ordinal == -1)
                         {
-                            _csvWriter.WriteField(null);
+                            _csvWriter.WriteField((string)null);
                         }
                         else
                         {
                             _csvWriter.WriteField(reader[ordinal]);
                         }
                     }
-                    await _csvWriter.NextRecordAsync();
+                    await _csvWriter.EndRecordAsync();
                 }
             }
             catch (Exception ex)
@@ -427,7 +426,7 @@ namespace dexih.transforms
                 //open a new file stream 
                 await using (var writer = await GetWriteFileStream(flatFile, EFlatFilePath.Outgoing, fileName, cancellationToken))
                 await using (var streamWriter = new StreamWriter(writer))
-                await using (var csv = new CsvWriter(streamWriter, flatFile.FileConfiguration))
+                await using (var csv = CsvWriter.Create(streamWriter, flatFile.FileConfiguration.WriterOptions))
                 {
 
                     if (!(queries?.Count >= 0))
@@ -440,7 +439,7 @@ namespace dexih.transforms
                         {
                             csv.WriteField(column.Name);
                         }
-                        await csv.NextRecordAsync();
+                        await csv.EndRecordAsync();
                     }
 
                     foreach (var query in queries)
@@ -450,7 +449,7 @@ namespace dexih.transforms
                             var insertColumn = query.InsertColumns.SingleOrDefault(c => c.Column.Name == column.Name);
                             if (insertColumn == null)
                             {
-                                csv.WriteField(null);
+                                csv.WriteField((string)null);
                             }
                             else
                             {
@@ -458,7 +457,7 @@ namespace dexih.transforms
                             }
                         }
                         
-                        await csv.NextRecordAsync();
+                        await csv.EndRecordAsync();
                     }
                 }
 

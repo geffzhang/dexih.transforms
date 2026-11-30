@@ -341,7 +341,13 @@ namespace dexih.functions
             
             if (p.ParameterType.IsEnum)
             {
-                return p.DefaultValue?.ToString();
+                var rawDefaultValue = p.RawDefaultValue;
+                if (rawDefaultValue == null || rawDefaultValue == DBNull.Value || rawDefaultValue == Missing.Value)
+                {
+                    return null;
+                }
+
+                return Enum.GetName(p.ParameterType, rawDefaultValue) ?? rawDefaultValue.ToString();
             }
             else
             {

@@ -107,6 +107,18 @@ namespace dexih.functions.builtIn.tests
                 Assert.Equal(expectedResult, returnValue);
         }
 
+        [Fact]
+        public void FunctionEnumParameterWithoutDefault_HasNoDefaultValue()
+        {
+            var function = Functions.GetFunction(
+                typeof(ConversionFunctions).FullName,
+                nameof(ConversionFunctions.ConvertTemperature),
+                BuiltInAssembly);
+
+            var parameter = Assert.Single(function.InputParameters, p => p.Name == "fromScale");
+            Assert.Null(parameter.DefaultValue);
+        }
+
         public static IEnumerable<object[]> OtherFunctions
         {
             get
