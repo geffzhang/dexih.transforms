@@ -28,6 +28,7 @@ As of 2026-11-30, the latest published SDKs are .NET 10 SDK 10.0.404 and .NET 11
 - Update active packages from `VersionPrefix` 1.0.1 to 2.0.0, including internal package references that must stay aligned.
 - Update directly declared NuGet dependencies across active projects to the latest stable releases compatible with both target frameworks. Do not introduce prerelease dependencies.
 - Adapt code only where required by framework or dependency changes to preserve existing behavior. Replace unsupported dependencies only when required to keep the active projects building and testing.
+- Update `build_all.sh` and `build_packages.sh` to use the current solution and supported target frameworks instead of stale `netstandard1.3` targets and nonexistent project paths.
 
 The new packages will no longer support .NET 9 and earlier consumers. This is an intentional breaking change.
 
@@ -46,7 +47,7 @@ Replace AppVeyor with GitHub Actions for pull request validation, trusted-branch
 - Provision the database and storage services needed by integration tests, including SQL Server, MySQL, PostgreSQL, MongoDB, and an Azure Storage-compatible test service.
 - Store external service credentials and publishing tokens only in GitHub Actions Secrets. Never commit credentials.
 - Run credential-dependent integration tests only in trusted contexts where secrets are available. Do not expose secrets to code from fork pull requests; run the other tests there.
-- Preserve existing package and GitHub Release behavior, including the ML project artifacts for Windows x64, Linux x64, and macOS x64. The `test` branch publishes `2.0.0-CI#####` suffixed packages; the `release` branch publishes stable `2.0.<run_number>` packages and release artifacts. Move publishing credentials to GitHub Secrets.
+- Preserve existing package and GitHub Release behavior. Publish each DB2, Excel, Mongo, Oracle, and ML deployment zip for both TFMs, adding an explicit TFM suffix to each artifact name. Keep the ML operating-system/RID variants for Windows x64, Linux x64, and macOS x64. The `test` branch publishes `2.0.0-CI#####` suffixed packages; the `release` branch publishes stable `2.0.<run_number>` packages and release artifacts. Move publishing credentials to GitHub Secrets.
 - Remove the obsolete AppVeyor configuration after the equivalent Actions workflows have been verified.
 
 ## Dependency and package validation
