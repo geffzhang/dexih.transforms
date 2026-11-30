@@ -1,0 +1,168 @@
+name: .NET
+
+on:
+  pull_request:
+  push:
+    branches:
+      - '**'
+
+permissions:
+  contents: read
+
+jobs:
+  build-unit:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: [net10.0, net11.0]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.100
+          cache: true
+          cache-dependency-path: '**/*.csproj'
+      - name: Build solution
+        run: dotnet build dexih.transforms.sln --configuration Release --framework ${{ matrix.framework }}
+      - name: Run unit tests
+        shell: pwsh
+        run: ./scripts/Run-TestProjects.ps1 -Framework "${{ matrix.framework }}" -UnitOnly
+
+  integration:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    needs: build-unit
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        framework: [net10.0, net11.0]
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: Y
+          MSSQL_SA_PASSWORD: ${{ secrets.CI_SQLSERVER_PASSWORD }}
+        ports:
+          - 1433:1433
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ${{ secrets.CI_MYSQL_PASSWORD }}
+        ports:
+          - 3306:3306
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: dexih
+          POSTGRES_PASSWORD: ${{ secrets.CI_POSTGRES_PASSWORD }}
+        ports:
+          - 5432:5432
+      mongo:
+        image: mongo:8
+        env:
+          MONGO_INITDB_ROOT_USERNAME: dexih
+          MONGO_INITDB_ROOT_PASSWORD: ${{ secrets.CI_MONGO_PASSWORD }}
+        ports:
+          - 27017:27017
+      azurite:
+        image: mcr.microsoft.com/azure-storage/azurite
+        ports:
+          - 10000:10000
+          - 10001:10001
+          - 10002:10002
+    env:
+      AppSettings__SqlServer__ServerName: localhost
+      AppSettings__SqlServer__UserName: sa
+      AppSettings__SqlServer__Password: ${{ secrets.CI_SQLSERVER_PASSWORD }}
+      AppSettings__SqlServer__NTAuthentication: 'false'
+      AppSettings__MySql__ServerName: localhost
+      AppSettings__MySql__UserName: root
+      AppSettings__MySql__Password: ${{ secrets.CI_MYSQL_PASSWORD }}
+      AppSettings__PostgreSql__ServerName: localhost
+      AppSettings__PostgreSql__UserName: dexih
+      AppSettings__PostgreSql__Password: ${{ secrets.CI_POSTGRES_PASSWORD }}
+      AppSettings__PostgreSql__NTAuthentication: 'false'
+      AppSettings__Mongo__ServerName: localhost:27017
+      AppSettings__Mongo__UserName: dexih
+      AppSettings__Mongo__Password: ${{ secrets.CI_MONGO_PASSWORD }}
+      AppSettings__Sqlite__ServerName: ${{ runner.temp }}/dexih-test.db
+      AppSettings__Sqlite__NTAuthentication: 'false'
+      AppSettings__FlatFileLocal__ServerName: ${{ runner.temp }}
+      AppSettings__FlatFileAzure__ConnectionString: ${{ secrets.CI_AZURITE_CONNECTION_STRING }}
+      AppSettings__Excel__ServerName: ${{ secrets.TEST_EXCEL_SERVER }}
+      AppSettings__EncryptionKey: ${{ secrets.TEST_ENCRYPTION_KEY }}
+      AppSettings__DB2__ServerName: ${{ secrets.TEST_DB2_SERVER }}
+      AppSettings__DB2__UserName: ${{ secrets.TEST_DB2_USERNAME }}
+      AppSettings__DB2__Password: ${{ secrets.TEST_DB2_PASSWORD }}
+      AppSettings__Oracle__ServerName: ${{ secrets.TEST_ORACLE_SERVER }}
+      AppSettings__Oracle__UserName: ${{ secrets.TEST_ORACLE_USERNAME }}
+      AppSettings__Oracle__Password: ${{ secrets.TEST_ORACLE_PASSWORD }}
+      AppSettings__FlatFileFtp__ServerName: ${{ secrets.TEST_FTP_SERVER }}
+      AppSettings__FlatFileFtp__UserName: ${{ secrets.TEST_FTP_USERNAME }}
+      AppSettings__FlatFileFtp__Password: ${{ secrets.TEST_FTP_PASSWORD }}
+      AppSettings__FlatFileSftp__ServerName: ${{ secrets.TEST_SFTP_SERVER }}
+      AppSettings__FlatFileSftp__UserName: ${{ secrets.TEST_SFTP_USERNAME }}
+      AppSettings__FlatFileSftp__Password: ${{ secrets.TEST_SFTP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.100
+          cache: true
+          cache-dependency-path: '**/*.csproj'
+      - name: Build solution
+        run: dotnet build dexih.transforms.sln --configuration Release --framework ${{ matrix.framework }}
+      - name: Run all tests
+        shell: pwsh
+        run: ./scripts/Run-TestProjects.ps1 -Framework "${{ matrix.framework }}"
+      - name: Upload TRX files
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.framework }}
+          path: TestResults/**/*.trx
+          if-no-files-found: warn
+
+  publish:
+    if: github.event_name == 'push' && (github.ref_name == 'test' || github.ref_name == 'release')
+    needs: [build-unit, integration]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            10.0.x
+            11.0.100
+      - name: Pack and publish
+        env:
+          NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_REF_NAME" == "test" ]]; then
+            suffix="$(printf '%05d' "$GITHUB_RUN_NUMBER")"
+            package_version="2.0.0-CI${suffix}"
+          else
+            package_version="2.0.${GITHUB_RUN_NUMBER}"
+          fi
+          bash ./scripts/Pack-Projects.sh --property:Version="$package_version"
+          for package in artifacts/*.nupkg; do
+            dotnet nuget push "$package" --api-key "$NUGET_API_KEY" \
+              --source https://api.nuget.org/v3/index.json --skip-duplicate
+          done
+          if [[ "$GITHUB_REF_NAME" == "release" ]]; then
+            bash ./scripts/Publish-DeploymentZips.sh "$package_version"
+            gh release create "v${package_version}" artifacts/*.zip \
+              --title "Dexih Transforms ${package_version}" --generate-notes
+          else
+            gh release create "v${package_version}" \
+              --title "Dexih Transforms ${package_version}" --generate-notes --prerelease
+          fi
